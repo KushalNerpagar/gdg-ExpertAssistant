@@ -1,33 +1,29 @@
 from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
 from app.core.config import settings
-from app.db.mongo import close_mongo_connection, connect_to_mongo
+from app.db.mongo import close_mongo_connection, connect_to_mongo, mongo
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await connect_to_mongo()
-    try:
-        yield
-    finally:
-        await close_mongo_connection()
+    yield
+    await close_mongo_connection()
 
 
-app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
+app = FastAPI(title=settings.APP_NAME, version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.FRONTEND_ORIGIN],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
-@app.get("/health")
-async def health_check() -> dict[str, str]:
-    return {"status": "ok"}
-
+@app.get("/api/health", tags=["Health"])
+async def health_check():
+    await mongo.client.admin.command("ping")
+    return {"status": "ok", "database": "connected"}
