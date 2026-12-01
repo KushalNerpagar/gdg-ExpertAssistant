@@ -1,26 +1,30 @@
 from pymongo import AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
-
 from app.core.config import settings
 
-_client: AsyncMongoClient | None = None
+
+class MongoManager:
+    client: AsyncMongoClient | None = None
+    db: AsyncDatabase | None = None
+
+
+mongo = MongoManager()
 
 
 async def connect_to_mongo() -> None:
-    global _client
-    _client = AsyncMongoClient(settings.MONGODB_URI)
-    await _client.admin.command("ping")
+    mongo.client = AsyncMongoClient(settings.MONGODB_URI)
+    mongo.db = mongo.client[settings.MONGODB_DB_NAME]
+    await mongo.client.admin.command("ping")
 
 
 async def close_mongo_connection() -> None:
-    global _client
-    if _client is not None:
-        await _client.close()
-        _client = None
+    if mongo.client is not None:
+        await mongo.client.close()
+        mongo.client = None
+        mongo.db = None
 
 
-def get_database() -> AsyncDatabase:
-    if _client is None:
-        raise RuntimeError("MongoDB client is not initialized.")
-    return _client[settings.MONGODB_DB_NAME]
-
+def get_db() -> AsyncDatabase:
+    if mongo.db is None:
+        raise RuntimeError("Database connection is not initialized.")
+    return mongo.db
