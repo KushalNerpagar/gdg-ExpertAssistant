@@ -23,3 +23,4 @@ def get_database() -> AsyncDatabase:
     if _client is None:
         raise RuntimeError("MongoDB client is not initialized.")
     return _client[settings.MONGODB_DB_NAME]
+
