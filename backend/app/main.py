@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.db.mongo import close_mongo_connection, connect_to_mongo, mongo
+from app.routers import events, notes, tasks
 
 
 @asynccontextmanager
@@ -21,6 +22,11 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+
+app.include_router(tasks.router)
+app.include_router(notes.router)
+app.include_router(events.router)
 
 
 @app.get("/api/health", tags=["Health"])
